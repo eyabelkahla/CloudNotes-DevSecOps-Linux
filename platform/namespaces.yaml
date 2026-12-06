@@ -1,0 +1,36 @@
+# Espaces de noms de la chaîne.
+# staging et prod : Pod Security Admission en mode « restricted » (contrôle natif de Kubernetes)
+# + politiques Kyverno (signature cosign, limites de ressources).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+# Outils de sécurité lancés par le pipeline (ZAP)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security
+---
+# Collecte des journaux (Fluent Bit -> Wazuh)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+---
+# Identité du pipeline CI/CD (compte de service ci-deployer)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cicd

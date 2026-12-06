@@ -1,0 +1,72 @@
+# Politiques d'admission Kyverno appliquées à staging et prod.
+# Pré-requis : secret kyverno/cosign-pub contenant la clé publique (clé « cosign.pub »).
+---
+# 1. Toute image déployée doit être signée par la clé de la chaîne (TP 5 / TP 9).
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verifier-signature-images
+  annotations:
+    policies.kyverno.io/title: Images signées par la chaîne DevSecOps
+spec:
+  webhookConfiguration:
+    failurePolicy: Fail
+    timeoutSeconds: 30
+  background: false
+  rules:
+    - name: image-signee-cosign
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - staging
+                - prod
+      verifyImages:
+        - imageReferences:
+            - "*"
+          failureAction: Enforce
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - count: 1
+              entries:
+                - keys:
+                    publicKeys: "k8s://kyverno/cosign-pub"
+                    rekor:
+                      ignoreTlog: true
+                      url: https://rekor.sigstore.dev
+                    ctlog:
+                      ignoreSCT: true
+---
+# 2. Chaque conteneur doit déclarer des limites CPU et mémoire.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: exiger-limites-ressources
+  annotations:
+    policies.kyverno.io/title: Limites CPU et mémoire obligatoires
+spec:
+  background: true
+  rules:
+    - name: limites-cpu-memoire
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - staging
+                - prod
+      validate:
+        failureAction: Enforce
+        message: "Chaque conteneur doit définir resources.limits.cpu et resources.limits.memory."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"

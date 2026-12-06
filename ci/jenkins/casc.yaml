@@ -1,0 +1,67 @@
+# Jenkins Configuration as Code : Jenkins est configuré par ce fichier, pas par des clics.
+# Les valeurs ${...} viennent des variables d'environnement du conteneur (docker run -e)
+# et des fichiers secrets montés en lecture seule dans /run/secrets.
+jenkins:
+  systemMessage: "CloudNotes - chaîne DevSecOps (TP 9)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "prof"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:8090/"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github"
+              description: "GitHub - jeton à grain fin, lecture seule du dépôt cloudnotes"
+              username: "${GITHUB_USER}"
+              password: "${GITHUB_TOKEN}"
+          - string:
+              scope: GLOBAL
+              id: "cosign-password"
+              description: "Mot de passe de la clé de signature cosign"
+              secret: "${COSIGN_PASSWORD}"
+          - file:
+              scope: GLOBAL
+              id: "cosign-key"
+              description: "Clé privée cosign"
+              fileName: "cosign.key"
+              secretBytes: "${readFileBase64:/run/secrets/cosign.key}"
+          - file:
+              scope: GLOBAL
+              id: "kubeconfig-ci"
+              description: "Accès au cluster en tant que cicd/ci-deployer"
+              fileName: "kubeconfig"
+              secretBytes: "${readFileBase64:/run/secrets/ci-kubeconfig.yaml}"
+
+jobs:
+  - script: |
+      pipelineJob('cloudnotes') {
+        description('Chaîne DevSecOps complète de CloudNotes (Jenkinsfile du dépôt GitHub)')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('${GITHUB_REPO}')
+                  credentials('github')
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

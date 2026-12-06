@@ -1,0 +1,6 @@
+.git
+.jenkins-secrets
+cosign.key
+ci-kubeconfig.yaml
+sbom.json
+zap_*.html

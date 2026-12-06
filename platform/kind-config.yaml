@@ -1,0 +1,17 @@
+# Cluster Kubernetes local « devsecops » (kind >= 0.27)
+# Le nœud est un conteneur Docker ; seuls les NodePorts de CloudNotes sont publiés,
+# et uniquement sur 127.0.0.1 (moindre exposition réseau, cf. TP 7).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: devsecops
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080      # CloudNotes production
+        hostPort: 8080
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+      - containerPort: 30081      # CloudNotes staging
+        hostPort: 8081
+        listenAddress: "127.0.0.1"
+        protocol: TCP

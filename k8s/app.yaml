@@ -1,0 +1,80 @@
+# Manifeste de déploiement de CloudNotes (staging et prod).
+# IMAGE_A_DEPLOYER est remplacé par l'image signée, référencée par son digest :
+#   kind-registry:5000/cloudnotes@sha256:...
+# Conforme au profil Pod Security « restricted » et aux politiques Kyverno.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudnotes
+  labels:
+    app: cloudnotes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudnotes
+  template:
+    metadata:
+      labels:
+        app: cloudnotes
+    spec:
+      automountServiceAccountToken: false     # pas de jeton API dans le pod
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: IMAGE_A_DEPLOYER
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /notes/1
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /notes/1
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp                # équivalent de --tmpfs /tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudnotes
+  labels:
+    app: cloudnotes
+spec:
+  selector:
+    app: cloudnotes
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000

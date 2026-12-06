@@ -1,0 +1,25 @@
+<!--
+  Décodeurs Wazuh pour CloudNotes.
+  Les journaux arrivent en syslog depuis Fluent Bit, par exemple :
+  Nov 30 12:00:01 kind-devsecops cloudnotes: INFO:cloudnotes:acces 10.244.0.7 "GET /notes/abc" 400
+-->
+
+<decoder name="cloudnotes">
+  <program_name>^cloudnotes$</program_name>
+</decoder>
+
+<!-- Ligne d'accès écrite par l'application : IP source, méthode, chemin, code HTTP -->
+<decoder name="cloudnotes-acces">
+  <parent>cloudnotes</parent>
+  <prematch>cloudnotes:acces </prematch>
+  <regex type="pcre2" offset="after_prematch">^(\S+) "(\S+) (\S+)" (\d{3})</regex>
+  <order>srcip, protocol, url, status</order>
+</decoder>
+
+<!-- Avertissement écrit par l'application elle-même -->
+<decoder name="cloudnotes-alerte-app">
+  <parent>cloudnotes</parent>
+  <prematch>requete suspecte</prematch>
+  <regex type="pcre2" offset="after_prematch">\W*(.*)$</regex>
+  <order>extra_data</order>
+</decoder>

@@ -1,0 +1,73 @@
+# Fluent Bit : lit les journaux des pods CloudNotes (staging et prod) sur le nœud
+# et les envoie au manager Wazuh en syslog UDP 514.
+# WAZUH_IP est remplacé par siem/configure-wazuh.sh (adresse du manager sur le réseau « kind »).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+  namespace: logging
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush         1
+        Log_Level     info
+
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/cloudnotes-*_prod_*.log,/var/log/containers/cloudnotes-*_staging_*.log
+        multiline.parser  cri
+        Tag               cloudnotes
+        Refresh_Interval  5
+
+    [OUTPUT]
+        Name                    syslog
+        Match                   cloudnotes
+        Host                    WAZUH_IP
+        Port                    514
+        Mode                    udp
+        Syslog_Format           rfc3164
+        Syslog_Hostname_Preset  kind-devsecops
+        Syslog_Appname_Preset   cloudnotes
+        Syslog_Message_Key      log
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  namespace: logging
+  labels:
+    app: fluent-bit
+spec:
+  selector:
+    matchLabels:
+      app: fluent-bit
+  template:
+    metadata:
+      labels:
+        app: fluent-bit
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:4.0
+          args: ["-c", "/fluent-bit/etc/custom/fluent-bit.conf"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/etc/custom
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: fluent-bit-config
+        - name: varlog
+          hostPath:
+            path: /var/log
