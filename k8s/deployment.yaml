@@ -2,30 +2,24 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cloudnotes
-  namespace: staging
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: cloudnotes
+    matchLabels: {app: cloudnotes}
   template:
     metadata:
-      labels:
-        app: cloudnotes
+      labels: {app: cloudnotes}
     spec:
       containers:
         - name: app
-          image: kind-registry:5000/cloudnotes:durci
-          imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 5000
+          image: cloudnotes@sha256:0000000000000000000000000000000000000000000000000000000000000000  # CORRIGE : digest
           securityContext:
-            seccompProfile:
-              type: RuntimeDefault
+            privileged: false
+            allowPrivilegeEscalation: false
             runAsNonRoot: true
             runAsUser: 10001
-            allowPrivilegeEscalation: false
-            privileged: false
-            capabilities:
-              drop:
-                - ALL
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            limits: {cpu: 250m, memory: 128Mi}
+            requests: {cpu: 50m, memory: 64Mi}
