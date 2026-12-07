@@ -23,7 +23,7 @@ pipeline {
   stages {
     stage('1. Secrets (gitleaks)') {
       steps {
-        sh 'docker run --rm -u 0 --volumes-from "$CTR" -w "$WORKSPACE" zricethezav/gitleaks:latest detect --source "$WORKSPACE" --redact -v'
+        sh 'docker run --rm -u 0 --volumes-from "$CTR" -w "$WORKSPACE" zricethezav/gitleaks:latest detect --source "$WORKSPACE" --redact -v --log-opts="HEAD"'
       }
     }
 
