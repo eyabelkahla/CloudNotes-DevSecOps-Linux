@@ -2,7 +2,11 @@
 FROM python:3.12-slim
 
 # Correctifs de sécurité Debian publiés depuis la sortie de l'image de base (TP 3)
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --only-upgrade \
+      openssl libssl3t64 openssl-provider-legacy && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY requirements.txt .
