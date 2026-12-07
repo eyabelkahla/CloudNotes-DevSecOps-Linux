@@ -82,9 +82,9 @@ pipeline {
         withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_FILE'),
                          string(credentialsId: 'cosign-password', variable: 'COSIGN_PASSWORD')]) {
           sh '''
-            cosign sign --yes --key "$COSIGN_KEY_FILE" --allow-insecure-registry \
+            cosign sign --yes --key "$COSIGN_KEY_FILE" --allow-http-registry \
               --tlog-upload=false --new-bundle-format=false --use-signing-config=false "$IMAGE"
-            cosign verify --key platform/cosign.pub --allow-insecure-registry --insecure-ignore-tlog \
+            cosign verify --key platform/cosign.pub --allow-http-registry --insecure-ignore-tlog \
               --new-bundle-format=false "$IMAGE" > /dev/null && echo "Signature vérifiée"
           '''
         }
